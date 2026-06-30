@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Saver — Compounding Calculator</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #222534;
+    --border: #2e3248;
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --text: #e8eaf6;
+    --muted: #8b90a7;
+    --danger: #ff6b6b;
+    --gold: #ffd700;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 32px;
+  }
+
+  .app {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  @media (max-width: 800px) {
+    .app { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+  }
+
+  .panel h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 20px;
+  }
+
+  .field {
+    margin-bottom: 20px;
+  }
+
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.875rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .field label span {
+    font-weight: 700;
+    color: var(--accent2);
+    font-size: 1rem;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(108,99,255,0.6);
+    transition: transform 0.1s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+  }
+
+  .range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 4px;
+    opacity: 0.7;
+  }
+
+  .number-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .number-input input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 1rem;
+    padding: 8px 12px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .number-input input:focus {
+    border-color: var(--accent);
+  }
+
+  .seg {
+    display: flex;
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .seg button {
+    flex: 1;
+    padding: 8px 4px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .seg button.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(108,99,255,0.4);
+  }
+
+  .results {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .result-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .result-card.highlight {
+    border-color: var(--accent);
+    background: rgba(108,99,255,0.08);
+  }
+
+  .result-card .label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 6px;
+  }
+
+  .result-card .value {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .result-card.highlight .value {
+    color: var(--accent2);
+    font-size: 1.6rem;
+  }
+
+  .result-card .sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .chart-wrap {
+    position: relative;
+    height: 280px;
+    margin-bottom: 20px;
+  }
+
+  .milestones {
+    background: var(--surface2);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .milestones table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  .milestones th {
+    background: var(--surface);
+    color: var(--muted);
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    padding: 10px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .milestones td {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .milestones tr:last-child td { border-bottom: none; }
+
+  .milestones tr:hover td { background: rgba(108,99,255,0.05); }
+
+  .profit-bar {
+    display: flex;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--border);
+    margin-top: 12px;
+  }
+
+  .profit-bar .invested { background: var(--accent); }
+  .profit-bar .interest { background: var(--accent2); }
+
+  .bar-legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 8px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .bar-legend span::before {
+    content: '●';
+    margin-right: 5px;
+  }
+
+  .bar-legend .i::before { color: var(--accent); }
+  .bar-legend .p::before { color: var(--accent2); }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .badge.up { background: rgba(0,212,170,0.15); color: var(--accent2); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+
+  .compound-freq {
+    margin-bottom: 20px;
+  }
+</style>
+</head>
+<body>
+
+<h1>💰 Daily Saver Calculator</h1>
+<p class="subtitle">Save daily · Invest periodically · Watch your money compound</p>
+
+<div class="app">
+  <!-- LEFT PANEL: Controls -->
+  <div class="panel">
+    <h2>Your Plan</h2>
+
+    <!-- Daily saving amount -->
+    <div class="field">
+      <label>Daily Savings Amount <span id="lbl-daily">₹5</span></label>
+      <input type="range" id="sl-daily" min="1" max="500" step="1" value="5" oninput="syncDaily(this.value)">
+      <div class="range-labels"><span>₹1</span><span>₹500</span></div>
+      <div class="number-input" style="margin-top:10px;">
+        <input type="number" id="in-daily" min="1" value="5" placeholder="Enter amount" oninput="syncDailyInput(this.value)">
+        <span style="color:var(--muted);font-size:0.85rem;white-space:nowrap">₹ / day</span>
+      </div>
+    </div>
+
+    <!-- Investment frequency -->
+    <div class="field">
+      <label>Invest Accumulated Savings Every</label>
+      <div class="seg" id="seg-invest">
+        <button onclick="setInvest(1,this)">1 Month</button>
+        <button onclick="setInvest(2,this)" class="active">2 Months</button>
+        <button onclick="setInvest(3,this)">3 Months</button>
+        <button onclick="setInvest(6,this)">6 Months</button>
+      </div>
+    </div>
+
+    <!-- Annual interest rate -->
+    <div class="field">
+      <label>Annual Interest Rate <span id="lbl-rate">8%</span></label>
+      <input type="range" id="sl-rate" min="1" max="30" step="0.5" value="8" oninput="syncRate(this.value)">
+      <div class="range-labels"><span>1%</span><span>30%</span></div>
+    </div>
+
+    <!-- Compounding frequency -->
+    <div class="field compound-freq">
+      <label>Compounding Frequency</label>
+      <div class="seg" id="seg-comp">
+        <button onclick="setComp(12,this)" class="active">Monthly</button>
+        <button onclick="setComp(4,this)">Quarterly</button>
+        <button onclick="setComp(2,this)">Half-Yr</button>
+        <button onclick="setComp(1,this)">Yearly</button>
+      </div>
+    </div>
+
+    <!-- Duration -->
+    <div class="field">
+      <label>Investment Duration <span id="lbl-years">20 years</span></label>
+      <input type="range" id="sl-years" min="1" max="40" step="1" value="20" oninput="syncYears(this.value)">
+      <div class="range-labels"><span>1 yr</span><span>40 yrs</span></div>
+    </div>
+
+    <!-- Starting amount -->
+    <div class="field">
+      <label>Starting Balance (Optional) <span id="lbl-start">₹0</span></label>
+      <input type="range" id="sl-start" min="0" max="100000" step="1000" value="0" oninput="syncStart(this.value)">
+      <div class="range-labels"><span>₹0</span><span>₹1L</span></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Profit bar -->
+    <div class="profit-bar">
+      <div class="invested" id="bar-invested" style="width:50%"></div>
+      <div class="interest" id="bar-interest" style="width:50%"></div>
+    </div>
+    <div class="bar-legend">
+      <span class="i">Amount Invested</span>
+      <span class="p">Interest Earned</span>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL: Results -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+
+    <!-- Key numbers -->
+    <div class="panel">
+      <h2>Results at Maturity</h2>
+      <div class="results">
+        <div class="result-card highlight" style="grid-column:span 2">
+          <div class="label">Total Corpus (Final Value)</div>
+          <div class="value" id="res-total">₹0</div>
+          <div class="sub" id="res-sub"></div>
+        </div>
+        <div class="result-card">
+          <div class="label">Total Invested</div>
+          <div class="value" id="res-invested">₹0</div>
+        </div>
+        <div class="result-card">
+          <div class="label">Interest Earned</div>
+          <div class="value" id="res-interest" style="color:var(--accent2)">₹0</div>
+          <div class="sub" id="res-return-pct"></div>
+        </div>
+        <div class="result-card">
+          <div class="label">Monthly Savings</div>
+          <div class="value" id="res-monthly">₹0</div>
+        </div>
+        <div class="result-card">
+          <div class="label">Investment per Batch</div>
+          <div class="value" id="res-batch">₹0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="panel">
+      <h2>Growth Over Time</h2>
+      <div class="chart-wrap">
+        <canvas id="chart"></canvas>
+      </div>
+    </div>
+
+    <!-- Milestones table -->
+    <div class="panel">
+      <h2>Year-by-Year Milestones</h2>
+      <div class="milestones">
+        <table>
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Invested</th>
+              <th>Value</th>
+              <th>Growth</th>
+            </tr>
+          </thead>
+          <tbody id="milestones-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────
+let state = {
+  daily: 5,
+  investFreqMonths: 2,
+  rate: 8,
+  compFreq: 12,
+  years: 20,
+  start: 0
+};
+
+let chartInstance = null;
+
+// ── Sync controls ──────────────────────────────────────────────────────
+function syncDaily(v) {
+  v = Math.max(1, +v);
+  state.daily = v;
+  document.getElementById('lbl-daily').textContent = '₹' + v;
+  document.getElementById('sl-daily').value = Math.min(v, 500);
+  document.getElementById('in-daily').value = v;
+  calculate();
+}
+function syncDailyInput(v) {
+  v = Math.max(1, +v || 1);
+  state.daily = v;
+  document.getElementById('lbl-daily').textContent = '₹' + v;
+  document.getElementById('sl-daily').value = Math.min(v, 500);
+  calculate();
+}
+function syncRate(v) {
+  state.rate = +v;
+  document.getElementById('lbl-rate').textContent = v + '%';
+  calculate();
+}
+function syncYears(v) {
+  state.years = +v;
+  document.getElementById('lbl-years').textContent = v + ' year' + (v > 1 ? 's' : '');
+  calculate();
+}
+function syncStart(v) {
+  state.start = +v;
+  document.getElementById('lbl-start').textContent = fmt(+v);
+  calculate();
+}
+
+function setInvest(months, el) {
+  state.investFreqMonths = months;
+  document.querySelectorAll('#seg-invest button').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  calculate();
+}
+function setComp(n, el) {
+  state.compFreq = n;
+  document.querySelectorAll('#seg-comp button').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  calculate();
+}
+
+// ── Format helpers ────────────────────────────────────────────────────
+function fmt(n) {
+  if (n >= 10000000) return '₹' + (n/10000000).toFixed(2) + ' Cr';
+  if (n >= 100000) return '₹' + (n/100000).toFixed(2) + ' L';
+  if (n >= 1000) return '₹' + (n/1000).toFixed(1) + 'K';
+  return '₹' + Math.round(n).toLocaleString('en-IN');
+}
+function fmtFull(n) {
+  return '₹' + Math.round(n).toLocaleString('en-IN');
+}
+
+// ── Core calculation ─────────────────────────────────────────────────
+// Model:
+// 1. User saves `daily` rupees every day
+// 2. Every `investFreqMonths` months, accumulated savings get invested
+// 3. Invested amount earns compound interest at `rate`% p.a. compounded `compFreq` times/year
+// 4. We simulate month by month
+
+function calculate() {
+  const { daily, investFreqMonths, rate, compFreq, years, start } = state;
+
+  const totalMonths = years * 12;
+  const r = rate / 100;
+  const daysPerMonth = 30.44;
+
+  // per-period interest multiplier (for one compounding period)
+  // After t months: value = P * (1 + r/compFreq)^(compFreq * t/12)
+  // we'll track each "batch" investment separately
+
+  let batches = []; // { investedAt: month, amount }
+  let totalInvested = start;
+  let accumulated = 0; // savings not yet invested
+
+  // Yearly snapshots
+  const yearData = [];
+
+  for (let m = 1; m <= totalMonths; m++) {
+    accumulated += daily * daysPerMonth;
+
+    if (m % investFreqMonths === 0) {
+      // invest this batch
+      totalInvested += accumulated;
+      batches.push({ investedAt: m, amount: accumulated });
+      accumulated = 0;
+    }
+
+    if (m % 12 === 0) {
+      const yr = m / 12;
+      // compute total corpus at this point
+      let corpus = start > 0 ? start * Math.pow(1 + r/compFreq, compFreq * m/12) : 0;
+      for (const b of batches) {
+        const t = (m - b.investedAt) / 12; // years this batch has been invested
+        corpus += b.amount * Math.pow(1 + r/compFreq, compFreq * t);
+      }
+      // add uninvested savings (no interest)
+      corpus += accumulated;
+      yearData.push({ yr, corpus, invested: totalInvested + accumulated });
+    }
+  }
+
+  // Any remaining uninvested savings
+  if (accumulated > 0) {
+    totalInvested += accumulated;
+  }
+
+  // Final corpus
+  let finalCorpus = start > 0 ? start * Math.pow(1 + r/compFreq, compFreq * years) : 0;
+  for (const b of batches) {
+    const t = (totalMonths - b.investedAt) / 12;
+    finalCorpus += b.amount * Math.pow(1 + r/compFreq, compFreq * t);
+  }
+  finalCorpus += accumulated;
+
+  const interest = finalCorpus - totalInvested;
+  const returnPct = totalInvested > 0 ? (interest / totalInvested * 100).toFixed(1) : 0;
+  const monthly = daily * daysPerMonth;
+  const batchAmt = daily * daysPerMonth * investFreqMonths;
+
+  // Update results
+  document.getElementById('res-total').textContent = fmt(finalCorpus);
+  document.getElementById('res-sub').textContent = fmtFull(finalCorpus);
+  document.getElementById('res-invested').textContent = fmt(totalInvested);
+  document.getElementById('res-interest').textContent = fmt(interest);
+  document.getElementById('res-return-pct').textContent = '+' + returnPct + '% total return';
+  document.getElementById('res-monthly').textContent = fmt(monthly);
+  document.getElementById('res-batch').textContent = fmt(batchAmt);
+
+  // Bar
+  const investedPct = Math.max(5, Math.min(95, (totalInvested / finalCorpus) * 100));
+  document.getElementById('bar-invested').style.width = investedPct + '%';
+  document.getElementById('bar-interest').style.width = (100 - investedPct) + '%';
+
+  // Milestones table
+  const tbody = document.getElementById('milestones-body');
+  tbody.innerHTML = '';
+  yearData.forEach(({ yr, corpus, invested }) => {
+    const prevCorpus = yr > 1 ? yearData[yr-2]?.corpus ?? invested : invested;
+    const growth = corpus - prevCorpus;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>Year ${yr}</strong></td>
+      <td>${fmt(invested)}</td>
+      <td style="font-weight:700;color:var(--accent2)">${fmt(corpus)}</td>
+      <td><span class="badge up">+${fmt(growth)}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Chart
+  updateChart(yearData);
+}
+
+function updateChart(yearData) {
+  const labels = yearData.map(d => 'Yr ' + d.yr);
+  const corpus = yearData.map(d => Math.round(d.corpus));
+  const invested = yearData.map(d => Math.round(d.invested));
+  const interest = yearData.map((d, i) => Math.round(d.corpus - d.invested));
+
+  if (chartInstance) chartInstance.destroy();
+
+  const ctx = document.getElementById('chart').getContext('2d');
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Total Value',
+          data: corpus,
+          borderColor: '#00d4aa',
+          backgroundColor: 'rgba(0,212,170,0.08)',
+          borderWidth: 2.5,
+          fill: true,
+          tension: 0.4,
+          pointRadius: 3,
+          pointBackgroundColor: '#00d4aa'
+        },
+        {
+          label: 'Amount Invested',
+          data: invested,
+          borderColor: '#6c63ff',
+          backgroundColor: 'rgba(108,99,255,0.08)',
+          borderWidth: 2,
+          fill: true,
+          tension: 0.4,
+          pointRadius: 3,
+          pointBackgroundColor: '#6c63ff'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          labels: { color: '#8b90a7', font: { size: 12 }, boxWidth: 12 }
+        },
+        tooltip: {
+          backgroundColor: '#1a1d27',
+          borderColor: '#2e3248',
+          borderWidth: 1,
+          titleColor: '#e8eaf6',
+          bodyColor: '#8b90a7',
+          callbacks: {
+            label: (ctx) => ' ' + ctx.dataset.label + ': ' + fmt(ctx.raw)
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#8b90a7', font: { size: 11 }, maxTicksLimit: 10 },
+          grid: { color: '#2e3248' }
+        },
+        y: {
+          ticks: {
+            color: '#8b90a7',
+            font: { size: 11 },
+            callback: (v) => fmt(v)
+          },
+          grid: { color: '#2e3248' }
+        }
+      }
+    }
+  });
+}
+
+// ── Init ──────────────────────────────────────────────────────────────
+calculate();
+</script>
+</body>
+</html>
